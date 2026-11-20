@@ -1,6 +1,6 @@
 const RANGE_START = new Date(2026, 8, 22);
 const RANGE_END = new Date(2026, 11, 31);
-const QUARTER_START = new Date(2026, 9, 1);
+const QUARTER_START = new Date(2026, 8, 1);
 const STORAGE_KEYS = { completed: "balanceCompletedItems", theme: "balanceTheme" };
 
 function initialAnchor() {
@@ -139,7 +139,11 @@ function escapeHtml(value) {
 function movePeriod(direction) {
   if (state.view === "quarter") return;
   if (state.view === "week") state.anchorDate = addDays(state.anchorDate, direction * 7);
-  else state.anchorDate = new Date(state.anchorDate.getFullYear(), state.anchorDate.getMonth() + direction, 1);
+  else {
+    const first = new Date(state.anchorDate.getFullYear(), state.anchorDate.getMonth() + direction, 1);
+    const earliest = new Date(RANGE_START.getFullYear(), RANGE_START.getMonth(), 1);
+    state.anchorDate = first < earliest ? earliest : first;
+  }
   if (state.anchorDate < RANGE_START) state.anchorDate = new Date(RANGE_START);
   if (state.anchorDate > RANGE_END) state.anchorDate = new Date(RANGE_END);
   render();
@@ -177,12 +181,10 @@ function calendarItemHtml(item) {
   }
   if (item.type === "assignment") {
     const completed = Boolean(completedItems[item.itemKey]);
-    return `<button class="calendar-item assignment ${completed ? "completed" : ""}" data-item-key="${escapeHtml(item.itemKey)}" type="button" aria-pressed="${completed}" aria-label="${completed ? "Mark incomplete" : "Mark complete"}: ${escapeHtml(item.title)}">
-      <span class="item-check" aria-hidden="true"></span><span>${escapeHtml(item.shortTitle)}</span></button>`;
+    return `<button class="calendar-item assignment ${completed ? "completed" : ""}" data-item-key="${escapeHtml(item.itemKey)}" type="button" aria-pressed="${completed}" aria-label="${completed ? "Mark incomplete" : "Mark complete"}: ${escapeHtml(item.title)}"><span class="item-check" aria-hidden="true"></span><span>${escapeHtml(item.shortTitle)}</span></button>`;
   }
   const completed = Boolean(completedItems[item.itemKey]);
-  return `<button class="calendar-item chore ${completed ? "completed" : ""}" data-item-key="${escapeHtml(item.itemKey)}" type="button" aria-pressed="${completed}" aria-label="${completed ? "Mark incomplete" : "Mark complete"}: ${escapeHtml(item.title)}">
-    <span class="item-check" aria-hidden="true"></span><span>${escapeHtml(item.title)}</span></button>`;
+  return `<button class="calendar-item chore ${completed ? "completed" : ""}" data-item-key="${escapeHtml(item.itemKey)}" type="button" aria-pressed="${completed}" aria-label="${completed ? "Mark incomplete" : "Mark complete"}: ${escapeHtml(item.title)}"><span class="item-check" aria-hidden="true"></span><span>${escapeHtml(item.title)}</span></button>`;
 }
 
 function renderWeek() {
@@ -229,23 +231,24 @@ function renderQuarter() {
   document.getElementById("calendarTitle").textContent = state.page === "dashboard" ? "Three-month outlook" : `${state.page === "school" ? "School" : "Home"} · three-month outlook`;
   const weekdays = ["M", "T", "W", "T", "F", "S", "S"];
   let html = '<div class="quarter-grid">';
-  for (let monthOffset = 0; monthOffset < 3; monthOffset++) {
-    const first = new Date(2026, 9 + monthOffset, 1);
+  for (let monthOffset = 0; monthOffset < 4; monthOffset++) {
+    const first = new Date(2026, 8 + monthOffset, 1);
     const daysInMonth = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
     const mondayOffset = (first.getDay() + 6) % 7;
     let cells = weekdays.map((day) => `<span class="quarter-weekday">${day}</span>`).join("");
     for (let i = 0; i < mondayOffset; i++) cells += '<span class="quarter-blank" aria-hidden="true"></span>';
     for (let day = 1; day <= daysInMonth; day++) {
       const date = new Date(first.getFullYear(), first.getMonth(), day);
-      const items = getItemsForDate(date);
+      const items = isInRange(date) ? getItemsForDate(date) : [];
       const types = [...new Set(items.map((item) => item.type))];
       const marks = types.map((type) => `<i class="mini-dot ${type}-dot" aria-hidden="true"></i>`).join("");
       const title = items.length ? `${formatDate(date, { month: "long", day: "numeric" })}: ${items.map((item) => item.title).join(", ")}` : formatDate(date, { month: "long", day: "numeric" });
-      cells += `<span class="quarter-day ${types.map((type) => `has-${type}`).join(" ")}" title="${escapeHtml(title)}"><span>${day}</span><span class="quarter-marks">${marks}</span></span>`;
+      const outsideRange = isInRange(date) ? "" : " outside-range";
+      cells += `<span class="quarter-day${outsideRange} ${types.map((type) => `has-${type}`).join(" ")}" title="${escapeHtml(title)}"><span>${day}</span><span class="quarter-marks">${marks}</span></span>`;
     }
     html += `<article class="quarter-month"><h3>${formatDate(first, { month: "long", year: "numeric" })}</h3><div class="quarter-month-grid">${cells}</div></article>`;
   }
-  html += '</div><p class="quarter-note">October–December 2026. September 22–30 is available in the weekly and monthly views.</p>';
+  html += '</div><p class="quarter-note">September–December 2026. Dates before September 22 are outside the planning range.</p>';
   document.getElementById("calendar").innerHTML = html;
 }
 
@@ -262,10 +265,7 @@ function renderExams() {
     list.innerHTML = '<p class="empty-state">All scheduled exams have passed.</p>';
     return;
   }
-  list.innerHTML = upcoming.map((exam) => `<div class="exam-row">
-    <div class="exam-name"><span class="exam-icon" aria-hidden="true">◆</span><span>${escapeHtml(exam.title)}<span class="exam-time">Dec 4, 2026 · ${escapeHtml(exam.time)}</span></span></div>
-    <span class="countdown">${escapeHtml(countdownFor(exam))}</span>
-  </div>`).join("");
+  list.innerHTML = upcoming.map((exam) => `<div class="exam-row"><div class="exam-name"><span class="exam-icon" aria-hidden="true">◆</span><span>${escapeHtml(exam.title)}<span class="exam-time">Dec 4, 2026 · ${escapeHtml(exam.time)}</span></span></div><span class="countdown">${escapeHtml(countdownFor(exam))}</span></div>`).join("");
 }
 
 function renderChoreChecklist() {
@@ -287,14 +287,16 @@ function renderChoreChecklist() {
 function updatePeriodLabel() {
   const label = document.getElementById("periodLabel");
   const { start, end } = getPeriod();
-  if (state.view === "quarter") label.textContent = "Oct – Dec 2026";
+  if (state.view === "quarter") label.textContent = "Sep – Dec 2026";
   else if (state.view === "month") label.textContent = formatDate(state.anchorDate, { month: "long", year: "numeric" });
   else label.textContent = `${formatDate(start, { month: "short", day: "numeric" })} – ${formatDate(end, { month: "short", day: "numeric", year: "numeric" })}`;
 }
 
 function updateNavigation() {
   const { start, end } = getPeriod();
-  document.getElementById("previousPeriod").disabled = state.view === "quarter" || start <= RANGE_START;
+  const earliestVisibleMonth = new Date(RANGE_START.getFullYear(), RANGE_START.getMonth(), 1);
+  const earliestVisible = state.view === "month" ? earliestVisibleMonth : RANGE_START;
+  document.getElementById("previousPeriod").disabled = state.view === "quarter" || start <= earliestVisible;
   document.getElementById("nextPeriod").disabled = state.view === "quarter" || end >= RANGE_END;
 }
 
@@ -338,9 +340,7 @@ function setTheme(theme) {
 const savedTheme = readStorage(STORAGE_KEYS.theme, "light");
 setTheme(savedTheme === "dark" ? "dark" : "light");
 
-document.getElementById("themeToggle").addEventListener("click", () => {
-  setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
-});
+document.getElementById("themeToggle").addEventListener("click", () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
 document.querySelectorAll(".view-button").forEach((button) => button.addEventListener("click", () => {
   state.view = button.dataset.view;
   if (state.view === "quarter") state.anchorDate = new Date(QUARTER_START);
