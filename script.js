@@ -16,6 +16,12 @@ const exams = [
   { id: "exam-psych101", type: "exam", title: "Psych 101 Exam", shortTitle: "Psych 101", date: "2026-12-04", time: "3:00 PM" },
 ];
 
+const assignments = [
+  { id: "psych-writing-1", type: "assignment", title: "Psych 101 · Writing Assignment #1", shortTitle: "Writing #1", date: "2026-10-23", course: "Psych 101", time: "Due" },
+  { id: "psych-writing-2", type: "assignment", title: "Psych 101 · Writing Assignment #2", shortTitle: "Writing #2", date: "2026-11-06", course: "Psych 101", time: "Due" },
+  { id: "psych-writing-3", type: "assignment", title: "Psych 101 · Writing Assignment #3", shortTitle: "Writing #3", date: "2026-11-20", course: "Psych 101", time: "Due" },
+];
+
 // Recycling is every other Tuesday, anchored to the first Tuesday in the planner range (Sep 22, 2026).
 const choreDefinitions = [
   { id: "garbage", title: "Garbage", type: "chore", frequency: "weekly", weekday: 2 },
@@ -85,7 +91,10 @@ function isBiweeklyOccurrence(date, chore) {
 function getItemsForDate(date) {
   if (!isInRange(date)) return [];
   const key = dateKey(date);
-  const items = exams.filter((exam) => exam.date === key).map((exam) => ({ ...exam, itemKey: `${exam.id}-${key}` }));
+  const items = [
+    ...exams.filter((exam) => exam.date === key).map((exam) => ({ ...exam, itemKey: `${exam.id}-${key}` })),
+    ...assignments.filter((assignment) => assignment.date === key).map((assignment) => ({ ...assignment, itemKey: `${assignment.id}-${key}` })),
+  ];
 
   for (const chore of choreDefinitions) {
     const occurs = chore.frequency === "daily"
@@ -94,7 +103,7 @@ function getItemsForDate(date) {
     if (occurs) items.push({ ...chore, date: key, itemKey: `${chore.id}-${key}` });
   }
 
-  if (state.page === "school") return items.filter((item) => item.type === "exam");
+  if (state.page === "school") return items.filter((item) => item.type === "exam" || item.type === "assignment");
   if (state.page === "home") return items.filter((item) => item.type === "chore");
   return items;
 }
@@ -166,6 +175,11 @@ function calendarItemHtml(item) {
   if (item.type === "exam") {
     return `<div class="calendar-item exam" title="${escapeHtml(`${item.title} at ${item.time}`)}"><span class="item-symbol" aria-hidden="true">◆</span><span>${escapeHtml(item.shortTitle)} · ${escapeHtml(item.time)}</span></div>`;
   }
+  if (item.type === "assignment") {
+    const completed = Boolean(completedItems[item.itemKey]);
+    return `<button class="calendar-item assignment ${completed ? "completed" : ""}" data-item-key="${escapeHtml(item.itemKey)}" type="button" aria-pressed="${completed}" aria-label="${completed ? "Mark incomplete" : "Mark complete"}: ${escapeHtml(item.title)}">
+      <span class="item-check" aria-hidden="true"></span><span>${escapeHtml(item.shortTitle)}</span></button>`;
+  }
   const completed = Boolean(completedItems[item.itemKey]);
   return `<button class="calendar-item chore ${completed ? "completed" : ""}" data-item-key="${escapeHtml(item.itemKey)}" type="button" aria-pressed="${completed}" aria-label="${completed ? "Mark incomplete" : "Mark complete"}: ${escapeHtml(item.title)}">
     <span class="item-check" aria-hidden="true"></span><span>${escapeHtml(item.title)}</span></button>`;
@@ -195,7 +209,6 @@ function renderMonth() {
   const gridStart = startOfWeek(monthStart);
   const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
   let html = '<div class="month-grid">' + weekdays.map((day) => `<div class="weekday-label">${day}</div>`).join("");
-  // Fixed six-week grid keeps the calendar aligned while navigating between months.
   for (let i = 0; i < 42; i++) {
     const date = addDays(gridStart, i);
     const inMonth = date.getMonth() === monthStart.getMonth();
@@ -237,7 +250,7 @@ function renderQuarter() {
 }
 
 function bindItemButtons() {
-  document.querySelectorAll(".calendar-item.chore[data-item-key]").forEach((button) => {
+  document.querySelectorAll(".calendar-item.chore[data-item-key], .calendar-item.assignment[data-item-key]").forEach((button) => {
     button.addEventListener("click", () => toggleItem(button.dataset.itemKey));
   });
 }
@@ -319,7 +332,7 @@ function setTheme(theme) {
   document.getElementById("themeIcon").textContent = dark ? "☀" : "☾";
   document.getElementById("themeLabel").textContent = dark ? "Light mode" : "Dark mode";
   document.getElementById("themeToggle").setAttribute("aria-label", `Switch to ${dark ? "light" : "dark"} mode`);
-  document.querySelector('meta[name="theme-color"]').content = dark ? "#15171d" : "#f4f6fb";
+  document.querySelector('meta[name="theme-color"]').content = dark ? "#201d2a" : "#f8f4ff";
 }
 
 const savedTheme = readStorage(STORAGE_KEYS.theme, "light");
