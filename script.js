@@ -22,6 +22,15 @@ const assignments = [
   { id: "psych-writing-3", type: "assignment", title: "Psych 101 · Writing Assignment #3", shortTitle: "Writing #3", date: "2026-11-20", course: "Psych 101", time: "Due" },
 ];
 
+// US federal holidays observed in 2026 that fall within the planner's Sep-Dec range.
+const holidays = [
+  { id: "labor-day", type: "holiday", title: "Labor Day", shortTitle: "Labor Day", date: "2026-09-07" },
+  { id: "columbus-day", type: "holiday", title: "Columbus Day / Indigenous Peoples’ Day", shortTitle: "Columbus Day", date: "2026-10-12" },
+  { id: "veterans-day", type: "holiday", title: "Veterans Day", shortTitle: "Veterans Day", date: "2026-11-11" },
+  { id: "thanksgiving", type: "holiday", title: "Thanksgiving Day", shortTitle: "Thanksgiving", date: "2026-11-26" },
+  { id: "christmas-day", type: "holiday", title: "Christmas Day", shortTitle: "Christmas", date: "2026-12-25" },
+];
+
 // Recycling is every other Tuesday, anchored to the first Tuesday in the planner range (Sep 22, 2026).
 const choreDefinitions = [
   { id: "garbage", title: "Garbage", type: "chore", frequency: "weekly", weekday: 2 },
@@ -92,6 +101,7 @@ function getItemsForDate(date) {
   if (!isInRange(date)) return [];
   const key = dateKey(date);
   const items = [
+    ...holidays.filter((holiday) => holiday.date === key).map((holiday) => ({ ...holiday, itemKey: `${holiday.id}-${key}` })),
     ...exams.filter((exam) => exam.date === key).map((exam) => ({ ...exam, itemKey: `${exam.id}-${key}` })),
     ...assignments.filter((assignment) => assignment.date === key).map((assignment) => ({ ...assignment, itemKey: `${assignment.id}-${key}` })),
   ];
@@ -176,6 +186,9 @@ function renderStats() {
 }
 
 function calendarItemHtml(item) {
+  if (item.type === "holiday") {
+    return `<div class="calendar-item holiday" title="${escapeHtml(item.title)}"><span class="item-symbol" aria-hidden="true">★</span><span>${escapeHtml(item.shortTitle)}</span></div>`;
+  }
   if (item.type === "exam") {
     return `<div class="calendar-item exam" title="${escapeHtml(`${item.title} at ${item.time}`)}"><span class="item-symbol" aria-hidden="true">◆</span><span>${escapeHtml(item.shortTitle)} · ${escapeHtml(item.time)}</span></div>`;
   }
