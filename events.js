@@ -53,6 +53,35 @@ calendarItemHtml = function (item) {
   </div>`;
 };
 
+// Include built-in and user-added school work in the dashboard's upcoming list.
+const originalRenderExams = renderExams;
+renderExams = function () {
+  const list = document.getElementById("examList");
+  const today = dateKey(startOfDay(new Date()));
+  const upcoming = [
+    ...exams.map((item) => ({ ...item, categoryLabel: "Exam" })),
+    ...assignments.map((item) => ({ ...item, categoryLabel: "Assignment" })),
+    ...personalEvents
+      .filter((event) => event.category === "school")
+      .map((event) => ({ ...event, type: "school-event", categoryLabel: "School event" })),
+  ]
+    .filter((item) => item.date >= today)
+    .sort((a, b) => a.date.localeCompare(b.date) || (a.time || "").localeCompare(b.time || "") || a.title.localeCompare(b.title));
+
+  if (!upcoming.length) {
+    list.innerHTML = '<p class="empty-state">No upcoming assignments or exams.</p>';
+    return;
+  }
+
+  list.innerHTML = upcoming.map((item) => {
+    const date = formatDate(parseDate(item.date), { month: "short", day: "numeric", year: "numeric" });
+    const timeLabel = item.time ? ` · ${escapeHtml(item.time)}` : "";
+    const days = Math.round((startOfDay(parseDate(item.date)) - startOfDay(new Date())) / 86400000);
+    const countdown = days === 0 ? "Today" : `${days} day${days === 1 ? "" : "s"}`;
+    return `<div class="exam-row"><div class="exam-name"><span class="exam-icon" aria-hidden="true">◆</span><span>${escapeHtml(item.title)}<span class="exam-time">${escapeHtml(item.categoryLabel)} · ${escapeHtml(date)}${timeLabel}</span></span></div><span class="countdown">${escapeHtml(countdown)}</span></div>`;
+  }).join("");
+};
+
 const eventToolbar = document.createElement("div");
 eventToolbar.className = "event-toolbar";
 eventToolbar.innerHTML = '<button class="secondary-button add-event-button" id="addEventButton" type="button">＋ Add event</button>';
