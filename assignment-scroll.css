@@ -1,0 +1,32 @@
+/* Keep the school-work panel compact while allowing access to every entry. */
+#examList {
+  max-height: 366px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+#examList .exam-row {
+  height: 68px;
+  min-height: 68px;
+  flex: 0 0 68px;
+  overflow: hidden;
+}
+
+#examList .exam-name {
+  min-width: 0;
+  overflow: hidden;
+}
+
+#examList .exam-name > span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#examList .exam-time {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
