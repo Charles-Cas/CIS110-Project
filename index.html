@@ -3,22 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#201d2a" />
+  <meta name="theme-color" content="#f4f6fb" />
   <meta name="description" content="A simple school and home planner for September through December 2026." />
   <title>StudyLife — School & Home Planner</title>
-  <script>
-    try {
-      document.documentElement.setAttribute("data-theme", localStorage.getItem("studyLifeTheme") || "dark");
-    } catch {
-      document.documentElement.setAttribute("data-theme", "dark");
-    }
-  </script>
   <link rel="stylesheet" href="styles.css" />
-  <link rel="stylesheet" href="events.css" />
-  <link rel="stylesheet" href="assignment-scroll.css" />
   <script src="script.js" defer></script>
   <script src="school-features.js" defer></script>
-  <script src="events.js" defer></script>
 </head>
 <body>
   <main class="app-shell">
@@ -86,7 +76,7 @@
           <div class="card-header">
             <div>
               <p class="eyebrow">School</p>
-              <h2 id="examHeading">School assignments & exams</h2>
+              <h2 id="examHeading">Upcoming exams</h2>
             </div>
           </div>
           <div id="examList" class="exam-list"></div>
@@ -102,7 +92,7 @@
           <div id="progressList" class="progress-list"></div>
         </article>
       </section>
-      <p class="footer-note">Your events, checked chores, assignments, and theme are saved in this browser.</p>
+      <p class="footer-note">Your checked chores, assignments, and theme are saved in this browser.</p>
     </section>
   </main>
 </body>
