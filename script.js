@@ -20,7 +20,8 @@
     savedTheme = localStorage.getItem(THEME_KEY);
   } catch {}
 
-  applyTheme(savedTheme === "dark" ? "dark" : "light");
+  // Dark mode is the default for new visitors; saved preferences still take precedence.
+  applyTheme(savedTheme === "light" ? "light" : "dark");
 
   toggle.addEventListener("click", () => {
     const isDark = document.documentElement.getAttribute("data-theme") === "dark";
