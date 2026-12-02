@@ -1,83 +1,99 @@
-// School-specific additions: recurring CIS 111 quizzes and a persistent assignment checklist.
-const schoolAssignmentPanel = document.createElement("article");
-schoolAssignmentPanel.id = "schoolAssignmentPanel";
-schoolAssignmentPanel.className = "card hidden";
-schoolAssignmentPanel.setAttribute("aria-labelledby", "schoolAssignmentHeading");
-schoolAssignmentPanel.innerHTML = `
-  <div class="card-header">
-    <div>
-      <p class="eyebrow">School</p>
-      <h2 id="schoolAssignmentHeading">Assignments & quizzes</h2>
-    </div>
-  </div>
-  <div id="schoolAssignmentList" class="progress-list"></div>`;
-document.querySelector(".bottom-grid").append(schoolAssignmentPanel);
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f4f6fb" />
+  <meta name="description" content="A simple school and home planner for September through December 2026." />
+  <title>StudyLife — School & Home Planner</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="script.js" defer></script>
+  <script src="school-features.js" defer></script>
+</head>
+<body>
+  <main class="app-shell">
+    <aside class="sidebar" aria-label="Main navigation">
+      <div>
+        <a class="brand" href="#dashboard" aria-label="StudyLife dashboard">
+          <span class="brand-mark" aria-hidden="true">S</span>
+          <span>StudyLife</span>
+        </a>
+        <nav class="nav">
+          <button class="nav-button active" data-page="dashboard" type="button" aria-current="page"><span aria-hidden="true">▦</span> Dashboard</button>
+          <button class="nav-button" data-page="school" type="button"><span aria-hidden="true">🎓</span> School</button>
+          <button class="nav-button" data-page="home" type="button"><span aria-hidden="true">⌂</span> Home</button>
+        </nav>
+      </div>
+      <div class="sidebar-footer">
+        <button id="themeToggle" class="theme-toggle" type="button" aria-label="Switch to dark mode">
+          <span id="themeIcon" aria-hidden="true">☾</span>
+          <span id="themeLabel">Dark mode</span>
+        </button>
+        <p class="range-note">Planner range<br /><strong>Sep 22 – Dec 31, 2026</strong></p>
+      </div>
+    </aside>
 
-// Add each Friday quiz in the active planner period. The normal calendar renderer
-// treats these as assignments, so they can be checked off from any calendar view.
-for (let date = new Date(RANGE_START); date <= RANGE_END; date = addDays(date, 1)) {
-  if (date.getDay() !== 5) continue;
-  const key = dateKey(date);
-  assignments.push({
-    id: "cis111-weekly-quiz",
-    type: "assignment",
-    title: "CIS 111 · Weekly Quiz",
-    shortTitle: "CIS 111 Quiz",
-    date: key,
-    course: "CIS 111",
-    time: "Due",
-  });
-}
+    <section class="main-content">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow" id="todayLabel">Your planner</p>
+          <h1 id="pageTitle">Dashboard</h1>
+        </div>
+        <button id="todayButton" class="secondary-button" type="button">Back to today</button>
+      </header>
 
-function renderSchoolAssignmentHistory() {
-  const visible = state.page === "school";
-  schoolAssignmentPanel.classList.toggle("hidden", !visible);
-  if (!visible) return;
+      <div class="controls">
+        <div class="segmented" role="group" aria-label="Calendar view">
+          <button class="view-button active" data-view="week" type="button" aria-pressed="true">Week</button>
+          <button class="view-button" data-view="month" type="button" aria-pressed="false">Month</button>
+          <button class="view-button" data-view="quarter" type="button" aria-pressed="false">3 Months</button>
+        </div>
+        <div class="date-controls" aria-label="Change date range">
+          <button id="previousPeriod" class="icon-button" type="button" aria-label="Previous period">←</button>
+          <span id="periodLabel" class="period-label" aria-live="polite"></span>
+          <button id="nextPeriod" class="icon-button" type="button" aria-label="Next period">→</button>
+        </div>
+      </div>
 
-  const list = document.getElementById("schoolAssignmentList");
-  const schoolAssignments = assignments
-    .slice()
-    .sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title));
+      <section id="stats" class="stats-grid" aria-label="Planner summary"></section>
 
-  if (!schoolAssignments.length) {
-    list.innerHTML = '<p class="empty-state">No school assignments yet.</p>';
-    return;
-  }
+      <section id="calendarSection" class="card calendar-card" aria-labelledby="calendarTitle">
+        <div class="card-header">
+          <div>
+            <p class="eyebrow">Schedule</p>
+            <h2 id="calendarTitle">Weekly schedule</h2>
+          </div>
+          <div class="legend" aria-label="Calendar key">
+            <span><i class="dot exam-dot" aria-hidden="true"></i> Exam</span>
+            <span><i class="dot chore-dot" aria-hidden="true"></i> Chore</span>
+          </div>
+        </div>
+        <div id="calendar" aria-live="polite"></div>
+      </section>
 
-  const today = dateKey(startOfDay(new Date()));
-  list.innerHTML = schoolAssignments.map((assignment) => {
-    const itemKey = `${assignment.id}-${assignment.date}`;
-    const done = Boolean(completedItems[itemKey]);
-    const past = assignment.date < today;
-    const dateLabel = formatDate(parseDate(assignment.date), { month: "short", day: "numeric", year: "numeric" });
-    const stateLabel = done ? "Completed" : past ? "Past due · not completed" : "Upcoming";
-    return `<button class="checklist-item ${done ? "completed" : ""}" data-school-item-key="${escapeHtml(itemKey)}" type="button" aria-pressed="${done}" aria-label="${done ? "Mark incomplete" : "Mark complete"}: ${escapeHtml(assignment.title)}">
-      <span class="item-check" aria-hidden="true"></span>
-      <span>${escapeHtml(assignment.title)}<span class="exam-time">${escapeHtml(dateLabel)} · ${escapeHtml(stateLabel)}</span></span>
-      <span class="checklist-action">${done ? "Done" : "Mark done"}</span>
-    </button>`;
-  }).join("");
+      <section class="bottom-grid">
+        <article id="examPanel" class="card" aria-labelledby="examHeading">
+          <div class="card-header">
+            <div>
+              <p class="eyebrow">School</p>
+              <h2 id="examHeading">Upcoming exams</h2>
+            </div>
+          </div>
+          <div id="examList" class="exam-list"></div>
+        </article>
 
-  list.querySelectorAll("[data-school-item-key]").forEach((button) => {
-    button.addEventListener("click", () => {
-      toggleItem(button.dataset.schoolItemKey);
-      renderSchoolAssignmentHistory();
-    });
-  });
-}
-
-// The original app's render runs before this deferred file. Render once more so
-// the newly added Friday quizzes appear immediately, and sync history on navigation.
-render();
-document.querySelectorAll(".nav-button").forEach((button) => {
-  button.addEventListener("click", () => requestAnimationFrame(renderSchoolAssignmentHistory));
-});
-renderSchoolAssignmentHistory();
-
-// Calendar check-offs trigger the existing renderer; refresh the history after it
-// has updated the saved completion state.
-document.addEventListener("click", (event) => {
-  if (event.target.closest(".calendar-item.assignment[data-item-key]")) {
-    requestAnimationFrame(renderSchoolAssignmentHistory);
-  }
-});
+        <article id="checklistPanel" class="card" aria-labelledby="checklistHeading">
+          <div class="card-header">
+            <div>
+              <p class="eyebrow">Home</p>
+              <h2 id="checklistHeading">Chore checklist</h2>
+            </div>
+          </div>
+          <div id="progressList" class="progress-list"></div>
+        </article>
+      </section>
+      <p class="footer-note">Your checked chores, assignments, and theme are saved in this browser.</p>
+    </section>
+  </main>
+</body>
+</html>
